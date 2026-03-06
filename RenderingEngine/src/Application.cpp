@@ -2,18 +2,27 @@
 #include <tuple>
 
 
-Application::Application(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmdShow) : _hInstance(hInstance)
+Application::Application(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmdShow) : _hInstance(hInstance), _window(nullptr), _renderingCore(nullptr)
 {
+}
+
+Application::~Application()
+{
+	delete _window;
+	_window = nullptr;
 }
 
 void Application::init()
 {
 	auto args = ParseCommandLineArgs ();
 	_window = new Window(_hInstance, L"RenderingEngine", std::get<0>(args), std::get<1> (args));
+	_window->show ();
 }
 
 int Application::main()
 {
+	init();
+
 	MSG msg = {};
 	while (msg.message != WM_QUIT)
 	{

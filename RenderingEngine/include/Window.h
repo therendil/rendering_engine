@@ -1,5 +1,4 @@
 #pragma once
-#include "Window.h"
 #include <Windows.h>
 #include <cstdint>
 #include "Graphics/RenderingCore.h"
@@ -26,6 +25,7 @@ class Window
 {
 	bool _fullscreen;
 	bool _vSync;
+	bool _tearingSupported;
 	bool _isInitialized;
 	int _width;
 	int _height;

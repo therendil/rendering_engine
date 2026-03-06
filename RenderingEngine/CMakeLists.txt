@@ -21,28 +21,16 @@ cmake_minimum_required( VERSION 3.15.0 ) # Latest version of CMake when this fil
 #	src/Graphics/DX12RenderingCore.cpp
 #)
 
-set(HEADER_DIRS
-	include
-	include/Graphics
-	include/Graphics/DX12
+file(GLOB_RECURSE HEADER_FILES
+	${CMAKE_CURRENT_SOURCE_DIR}/include/*.h
 )
 
-set(SRC_DIRS
-	src
-	src/Graphics
-	src/Graphics/DX12
-)
-
-file(GLOB SRC_FILES
-	${HEADER_DIRS}/*.h
-)
-
-file(GLOB SRC_FILES
-	${SRC_DIRS}/*.cpp
+file(GLOB_RECURSE SRC_FILES
+	${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
 )
 
 add_executable( RenderingEngine WIN32
-    ${HEADER_FILES} 
+    ${HEADER_FILES}
     ${SRC_FILES}
 )
 
