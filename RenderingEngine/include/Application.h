@@ -35,6 +35,7 @@ class Application
 	
 public:
 	Application(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmdShow);
+	~Application();
 
 	void init();
 	

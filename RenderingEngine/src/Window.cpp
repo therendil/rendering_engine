@@ -4,19 +4,27 @@
 #include "Graphics/DX12/DX12RenderFactory.h"
 #include <chrono>
 
-Window::Window (HINSTANCE hInstance, const wchar_t* windowClassName, int width, int height) : _windowClassName (windowClassName), _width(width), _height(height)
+Window::Window (HINSTANCE hInstance, const wchar_t* windowClassName, int width, int height) : _windowClassName (windowClassName), _width(width), _height(height), _isInitialized(false)
 {
 	RegisterWindowClass (hInstance, windowClassName);
 	_hWnd = CreateWindow (windowClassName, hInstance, windowClassName, _width, _height);
-	_vSync = DX12RenderFactory::CheckTearingSupport ();
+
+	// Store a pointer to this Window instance so WndProc can forward messages to WndProcImpl.
+	SetWindowLongPtr (_hWnd, GWLP_USERDATA, (LONG_PTR)this);
+
+	_vSync = true;
+	_tearingSupported = DX12RenderFactory::CheckTearingSupport ();
 
 	::GetWindowRect (_hWnd, &_windowRect);
 
-	_renderingCore = IRenderingCore::CreateRenderer (RHI_TYPE::DX12);
+	_renderingCore = IRenderingCore::CreateRenderer (RHI_TYPE::DX12, _hWnd, _width, _height);
+	_isInitialized = true;
 }
 
 Window::~Window()
 {
+	delete _renderingCore;
+	_renderingCore = nullptr;
 }
 
 void Window::update()
@@ -60,7 +68,6 @@ void Window::show() const
 
 LRESULT CALLBACK Window::WndProcImpl(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	//TODO: SetWindowLongPtr (hwnd, GWLP_USERDATA, (LONG_PTR)this);
 	if (_isInitialized)
 	{
 		switch (message)

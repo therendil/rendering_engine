@@ -1,6 +1,7 @@
 #include "Graphics/DX12/DX12RenderFactory.h"
 #include <d3d12.h>
 #include <d3dx12.h>
+#include <cassert>
 using namespace Microsoft::WRL;
 
 bool DX12RenderFactory::CheckTearingSupport ()
@@ -163,21 +164,62 @@ WRL::ComPtr<ID3D12DescriptorHeap> DX12RenderFactory::CreateDescriptorHeap(WRL::C
 }
 
 void DX12RenderFactory::UpdateRenderTargetViews(ComPtr<ID3D12Device2> device,
-	ComPtr<IDXGISwapChain4> swapChain, ComPtr<ID3D12DescriptorHeap> descriptorHeap)
+	ComPtr<IDXGISwapChain4> swapChain, ComPtr<ID3D12DescriptorHeap> descriptorHeap,
+	ComPtr<ID3D12Resource>* backBuffers, UINT numFrames)
 {
 	auto rtvDescriptorSize = device->GetDescriptorHandleIncrementSize (D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
-	/*CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle (descriptorHeap->GetCPUDescriptorHandleForHeapStart ());
+	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle (descriptorHeap->GetCPUDescriptorHandleForHeapStart ());
 
-	for (int i = 0; i < numFrames; ++i)
+	for (UINT i = 0; i < numFrames; ++i)
 	{
 		ComPtr<ID3D12Resource> backBuffer;
 		ThrowIfFailed (swapChain->GetBuffer (i, IID_PPV_ARGS (&backBuffer)));
 
 		device->CreateRenderTargetView (backBuffer.Get (), nullptr, rtvHandle);
 
-		g_BackBuffers[i] = backBuffer;
+		backBuffers[i] = backBuffer;
 
 		rtvHandle.Offset (rtvDescriptorSize);
-	}*/
+	}
+}
+
+WRL::ComPtr<ID3D12GraphicsCommandList> DX12RenderFactory::CreateCommandList(ComPtr<ID3D12Device2> device,
+	ComPtr<ID3D12CommandAllocator> commandAllocator, D3D12_COMMAND_LIST_TYPE type)
+{
+	ComPtr<ID3D12GraphicsCommandList> commandList;
+	ThrowIfFailed (device->CreateCommandList (0, type, commandAllocator.Get (), nullptr, IID_PPV_ARGS (&commandList)));
+	ThrowIfFailed (commandList->Close ());
+	return commandList;
+}
+
+WRL::ComPtr<ID3D12Fence> DX12RenderFactory::CreateFence(ComPtr<ID3D12Device2> device)
+{
+	ComPtr<ID3D12Fence> fence;
+	ThrowIfFailed (device->CreateFence (0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS (&fence)));
+	return fence;
+}
+
+HANDLE DX12RenderFactory::CreateEventHandle()
+{
+	HANDLE fenceEvent = ::CreateEvent (NULL, FALSE, FALSE, NULL);
+	assert (fenceEvent && "Failed to create fence event.");
+	return fenceEvent;
+}
+
+uint64_t DX12RenderFactory::Signal(ComPtr<ID3D12CommandQueue> commandQueue, ComPtr<ID3D12Fence> fence, uint64_t& fenceValue)
+{
+	uint64_t fenceValueForSignal = ++fenceValue;
+	ThrowIfFailed (commandQueue->Signal (fence.Get (), fenceValueForSignal));
+	return fenceValueForSignal;
+}
+
+void DX12RenderFactory::WaitForFenceValue(ComPtr<ID3D12Fence> fence, uint64_t fenceValue, HANDLE fenceEvent,
+	DWORD milliseconds)
+{
+	if (fence->GetCompletedValue () < fenceValue)
+	{
+		ThrowIfFailed (fence->SetEventOnCompletion (fenceValue, fenceEvent));
+		::WaitForSingleObject (fenceEvent, milliseconds);
+	}
 }
